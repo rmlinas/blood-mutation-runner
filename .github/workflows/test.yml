@@ -1,0 +1,95 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Node tests without compiler trials
+        run: node --test test/manifest.test.mjs test/workspace.test.mjs test/trial.test.mjs test/cli.test.mjs test/package.test.mjs
+      - name: Pack and run the CLI from a clean directory
+        run: |
+          set -euo pipefail
+          npm pack --dry-run
+          npm pack
+          install_dir="$(mktemp -d)"
+          tgz="$(pwd)/blood-mutation-runner-0.1.0.tgz"
+          cd "$install_dir"
+          npm install "$tgz"
+          mkdir -p fake/proj
+          printf 'ready\n' > fake/proj/value.txt
+          cat > fake/proj/check.mjs <<'EOF'
+          import { readFileSync } from "node:fs";
+          const value = readFileSync("value.txt", "utf8").trim();
+          if (value === "compile-error") process.exit(1);
+          process.exit(0);
+          EOF
+          cat > fake/proj/test.mjs <<'EOF'
+          import { readFileSync } from "node:fs";
+          const value = readFileSync("value.txt", "utf8").trim();
+          if (value === "wrong-answer") process.exit(1);
+          process.exit(0);
+          EOF
+          cat > fake/manifest.json <<'EOF'
+          {
+            "targets": [
+              {
+                "id": "fake",
+                "root": "proj",
+                "check": ["node", "check.mjs"],
+                "test": ["node", "test.mjs"]
+              }
+            ],
+            "mutations": [
+              { "id": "compile", "target": "fake", "file": "value.txt", "find": "ready", "replace": "compile-error" },
+              { "id": "logic", "target": "fake", "file": "value.txt", "find": "ready", "replace": "wrong-answer" },
+              { "id": "miss", "target": "fake", "file": "value.txt", "find": "ready", "replace": "ready-alt" }
+            ]
+          }
+          EOF
+          set +e
+          ./node_modules/.bin/blood-mutation-runner fake/manifest.json
+          status=$?
+          set -e
+          test "$status" -eq 1
+
+  compilers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Confirm Rust is available
+        run: |
+          rustc --version
+          cargo --version
+      - name: Install pinned Blood compiler
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/blood-0.0.30-linux-x86_64.tar.gz"
+          curl --fail --location --silent --show-error https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-linux-x86_64.tar.gz -o "$archive"
+          echo "634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab  $archive" | sha256sum -c
+          mkdir -p "$RUNNER_TEMP/blood"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/blood"
+          echo "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
+      - name: Compiler trials
+        run: |
+          blood --version
+          node --test test/adapters.test.mjs
+      - name: Paired mutation demo
+        run: |
+          set +e
+          node bin/run.mjs examples/paired.json
+          status=$?
+          set -e
+          test "$status" -eq 1

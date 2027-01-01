@@ -1,0 +1,7 @@
+namespace clampdemo.tests
+
+test "clamp stays inside the inclusive range" {
+    assert clampdemo.clamp_i64(0i64 - 4i64, 0i64, 10i64) == 0i64
+    assert clampdemo.clamp_i64(15i64, 0i64, 10i64) == 10i64
+    assert clampdemo.clamp_i64(6i64, 0i64, 10i64) == 6i64
+}

@@ -1,0 +1,62 @@
+{
+  "timeoutMs": 120000,
+  "maxOutputBytes": 1048576,
+  "targets": [
+    {
+      "id": "blood-clamp",
+      "root": "blood",
+      "check": ["blood", "check"],
+      "test": ["blood", "test", "--engine", "vm"]
+    },
+    {
+      "id": "rust-clamp",
+      "root": "rust",
+      "check": ["cargo", "test", "--offline", "--no-run"],
+      "test": ["cargo", "test", "--offline"]
+    }
+  ],
+  "mutations": [
+    {
+      "id": "blood-compile-error",
+      "target": "blood-clamp",
+      "file": "clamp.blood",
+      "find": "pub fn clamp_i64(value: i64, min: i64, max: i64) -> i64 {",
+      "replace": "pub fn clamp_i64(value: i64, min: i64, max: i64) -> i64 { let _bad: i64 = \"nope\""
+    },
+    {
+      "id": "blood-caught-logic",
+      "target": "blood-clamp",
+      "file": "clamp.blood",
+      "find": "if value < min { return min }",
+      "replace": "if value > min { return min }"
+    },
+    {
+      "id": "blood-missed-logic",
+      "target": "blood-clamp",
+      "file": "clamp.blood",
+      "find": "if min == max { return min }",
+      "replace": "if min == max { return min + 1i64 }"
+    },
+    {
+      "id": "rust-compile-error",
+      "target": "rust-clamp",
+      "file": "src/lib.rs",
+      "find": "pub fn clamp_i32(value: i32, min: i32, max: i32) -> i32 {",
+      "replace": "pub fn clamp_i32(value: i32, min: i32, max: i32) -> i32 { let _bad: i32 = \"nope\";"
+    },
+    {
+      "id": "rust-caught-logic",
+      "target": "rust-clamp",
+      "file": "src/lib.rs",
+      "find": "    if value < min {",
+      "replace": "    if value > min {"
+    },
+    {
+      "id": "rust-missed-logic",
+      "target": "rust-clamp",
+      "file": "src/lib.rs",
+      "find": "        return min;\n    }\n    if value < min {",
+      "replace": "        return min + 1;\n    }\n    if value < min {"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "timeoutMs": 10000,
+  "maxOutputBytes": 65536,
+  "targets": [
+    {
+      "id": "demo-node",
+      "root": "demo-node",
+      "check": ["node", "check.mjs"],
+      "test": ["node", "test.mjs"]
+    }
+  ],
+  "mutations": [
+    {
+      "id": "reject-compile",
+      "target": "demo-node",
+      "file": "value.txt",
+      "find": "ready",
+      "replace": "compile-error"
+    },
+    {
+      "id": "caught-logic",
+      "target": "demo-node",
+      "file": "value.txt",
+      "find": "ready",
+      "replace": "wrong-answer"
+    },
+    {
+      "id": "missed-logic",
+      "target": "demo-node",
+      "file": "value.txt",
+      "find": "ready",
+      "replace": "ready-alt"
+    }
+  ]
+}

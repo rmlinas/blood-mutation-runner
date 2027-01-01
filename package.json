@@ -1,0 +1,23 @@
+{
+  "name": "blood-mutation-runner",
+  "version": "0.1.0",
+  "description": "Measure whether tests catch a specific edit in a trusted local Blood or Rust project.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "blood-mutation-runner": "./bin/run.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "examples",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.mjs\""
+  }
+}
